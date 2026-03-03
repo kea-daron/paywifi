@@ -1,0 +1,942 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WiFi Payment Portal – DARON KEA</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: { sans: ["Inter", "ui-sans-serif", "system-ui"] },
+            animation: {
+              "pulse-slow": "pulse 3s cubic-bezier(0.4,0,0.6,1) infinite",
+              float: "float 6s ease-in-out infinite",
+              shimmer: "shimmer 2s linear infinite",
+            },
+            keyframes: {
+              float: {
+                "0%,100%": { transform: "translateY(0)" },
+                "50%": { transform: "translateY(-10px)" },
+              },
+              shimmer: {
+                "0%": { backgroundPosition: "-200% 0" },
+                "100%": { backgroundPosition: "200% 0" },
+              },
+            },
+          },
+        },
+      };
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        background: #020617;
+      }
+      .glass {
+        background: rgba(255, 255, 255, 0.05);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+      }
+      .glass-card {
+        background: rgba(255, 255, 255, 0.04);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      .glow-cyan {
+        box-shadow:
+          0 0 40px rgba(6, 182, 212, 0.25),
+          0 0 80px rgba(6, 182, 212, 0.1);
+      }
+      .glow-green {
+        box-shadow: 0 0 30px rgba(34, 197, 94, 0.3);
+      }
+      .glow-red {
+        box-shadow: 0 0 30px rgba(239, 68, 68, 0.3);
+      }
+      .grid-bg {
+        background-image:
+          linear-gradient(rgba(6, 182, 212, 0.05) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(6, 182, 212, 0.05) 1px, transparent 1px);
+        background-size: 60px 60px;
+      }
+      .shimmer-btn {
+        background: linear-gradient(
+          90deg,
+          #0891b2 0%,
+          #06b6d4 40%,
+          #22d3ee 60%,
+          #0891b2 100%
+        );
+        background-size: 200% 100%;
+        animation: shimmer 2.5s linear infinite;
+      }
+      .paid-badge {
+        background: linear-gradient(135deg, #14532d, #166534);
+        border: 1px solid rgba(34, 197, 94, 0.4);
+      }
+      .unpaid-badge {
+        background: linear-gradient(135deg, #7f1d1d, #991b1b);
+        border: 1px solid rgba(239, 68, 68, 0.4);
+      }
+      .wifi-ring {
+        border: 2px solid rgba(6, 182, 212, 0.3);
+        border-radius: 50%;
+      }
+      ::-webkit-scrollbar {
+        width: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #020617;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #0891b2;
+        border-radius: 3px;
+      }
+      .modal-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.8);
+        backdrop-filter: blur(6px);
+        z-index: 100;
+        align-items: center;
+        justify-content: center;
+      }
+      .modal-overlay.active {
+        display: flex;
+      }
+      .progress-bar {
+        background: linear-gradient(90deg, #06b6d4, #818cf8);
+        border-radius: 99px;
+        transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      .user-card:hover {
+        transform: translateY(-4px);
+        transition: transform 0.3s ease;
+      }
+      .user-card {
+        transition: transform 0.3s ease;
+      }
+    </style>
+  </head>
+  <body class="font-sans text-white min-h-screen antialiased">
+    <!-- Background elements -->
+    <div class="fixed inset-0 grid-bg opacity-60"></div>
+    <div
+      class="fixed top-0 left-1/2 -translate-x-1/2 w-[900px] h-[500px] bg-cyan-500/10 rounded-full blur-[120px] pointer-events-none"
+    ></div>
+    <div
+      class="fixed bottom-0 right-0 w-[600px] h-[400px] bg-indigo-600/10 rounded-full blur-[120px] pointer-events-none"
+    ></div>
+
+    <!-- ───────────────── NAVBAR ───────────────── -->
+    <nav class="relative z-10 glass border-b border-white/10">
+      <div
+        class="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between"
+      >
+        <div class="flex items-center gap-3">
+          <div
+            class="w-10 h-10 rounded-xl bg-cyan-500/20 border border-cyan-500/40 flex items-center justify-center glow-cyan"
+          >
+            <svg
+              class="w-5 h-5 text-cyan-400"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path
+                d="M1.5 8.5C5.5 4 11.5 2 12 2s6.5 2 10.5 6.5"
+                stroke-linecap="round"
+              />
+              <path
+                d="M5 12.5C7.5 10 10 9 12 9s4.5 1 7 3.5"
+                stroke-linecap="round"
+              />
+              <path
+                d="M8.5 16.5c1-1 2-1.5 3.5-1.5s2.5.5 3.5 1.5"
+                stroke-linecap="round"
+              />
+              <circle cx="12" cy="20" r="1.5" fill="currentColor" />
+            </svg>
+          </div>
+          <div>
+            <span class="font-bold text-lg tracking-tight text-white"
+              >WiFi<span class="text-cyan-400">Pay</span></span
+            >
+            <p class="text-xs text-slate-400 -mt-0.5">Monthly Billing Portal</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div
+            id="monthBadge"
+            class="hidden md:flex items-center gap-2 px-4 py-2 glass rounded-full text-sm"
+          >
+            <svg
+              class="w-4 h-4 text-cyan-400"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <rect width="18" height="18" x="3" y="4" rx="2" />
+              <path d="M16 2v4M8 2v4M3 10h18" />
+            </svg>
+            <span class="text-slate-300" id="currentMonth"></span>
+          </div>
+          <button
+            onclick="resetAll()"
+            class="px-3 py-2 text-xs text-red-400 hover:text-red-300 glass rounded-lg transition-colors flex items-center gap-1.5"
+          >
+            <svg
+              class="w-3.5 h-3.5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+              <path d="M3 3v5h5" />
+            </svg>
+            Reset
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <!-- ───────────────── HERO ───────────────── -->
+    <section class="relative z-10 pt-16 pb-10 text-center px-6">
+      <div
+        class="inline-flex items-center gap-2 px-4 py-2 rounded-full glass border border-cyan-500/30 text-sm text-cyan-300 mb-6"
+      >
+        <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+        Monthly WiFi Subscription — Active
+      </div>
+      <h1
+        class="text-5xl md:text-6xl font-black mb-4 leading-tight tracking-tight"
+      >
+        Pay Your
+        <span
+          class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-indigo-400"
+          >WiFi Bill</span
+        >
+      </h1>
+      <p class="text-slate-400 text-lg max-w-lg mx-auto mb-8">
+        Managed by <span class="text-white font-semibold">DARON KEA</span> ·
+        Fast, easy payment every month via ABA Bank
+      </p>
+
+      <!-- Stats Bar -->
+      <div class="flex flex-wrap justify-center gap-4 mb-6">
+        <div class="glass rounded-2xl px-6 py-4 min-w-[140px]">
+          <p class="text-3xl font-black text-cyan-400" id="paidCount">0</p>
+          <p class="text-xs text-slate-400 mt-0.5">Paid</p>
+        </div>
+        <div class="glass rounded-2xl px-6 py-4 min-w-[140px]">
+          <p class="text-3xl font-black text-red-400" id="unpaidCount">6</p>
+          <p class="text-xs text-slate-400 mt-0.5">Pending</p>
+        </div>
+        <div class="glass rounded-2xl px-6 py-4 min-w-[140px]">
+          <p class="text-3xl font-black text-green-400" id="collectedAmount">
+            $0.00
+          </p>
+          <p class="text-xs text-slate-400 mt-0.5">Collected</p>
+        </div>
+        <div class="glass rounded-2xl px-6 py-4 min-w-[140px]">
+          <p class="text-3xl font-black text-slate-300">$15.60</p>
+          <p class="text-xs text-slate-400 mt-0.5">Total Expected</p>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="max-w-sm mx-auto mb-2">
+        <div class="flex justify-between text-xs text-slate-400 mb-1.5">
+          <span>Collection Progress</span>
+          <span id="progressPercent">0%</span>
+        </div>
+        <div class="h-2 rounded-full bg-white/10 overflow-hidden">
+          <div
+            class="progress-bar h-full"
+            id="progressBar"
+            style="width: 0%"
+          ></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────────────── USER CARDS ───────────────── -->
+    <section class="relative z-10 max-w-5xl mx-auto px-6 pb-16">
+      <div class="flex items-center justify-between mb-6">
+        <h2 class="text-xl font-bold text-white">
+          WiFi Members
+          <span class="text-slate-500 font-normal text-base">(6 users)</span>
+        </h2>
+        <button
+          onclick="openPayAll()"
+          class="shimmer-btn text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-all hover:scale-105 active:scale-95"
+        >
+          Mark All Paid
+        </button>
+      </div>
+
+      <div
+        class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+        id="userGrid"
+      ></div>
+    </section>
+
+    <!-- ───────────────── PAYMENT SECTION ───────────────── -->
+    <section class="relative z-10 max-w-5xl mx-auto px-6 pb-20">
+      <div class="text-center mb-10">
+        <h2 class="text-3xl font-black mb-2">
+          How to <span class="text-cyan-400">Pay</span>
+        </h2>
+        <p class="text-slate-400">Scan QR code or transfer to account below</p>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-6">
+        <!-- QR Code Card -->
+        <div
+          class="glass-card rounded-3xl p-8 flex flex-col items-center text-center glow-cyan"
+        >
+          <div class="flex items-center gap-2 mb-6">
+            <div
+              class="w-8 h-8 bg-red-600 rounded-lg flex items-center justify-center"
+            >
+              <span class="text-white font-black text-xs">KH</span>
+            </div>
+            <span class="text-lg font-bold text-white">KHQR Payment</span>
+          </div>
+
+          <!-- QR Code display -->
+          <div class="relative mb-6">
+            <div class="w-52 h-52 rounded-2xl bg-white p-3 glow-cyan">
+              <!-- Replace the img src with your own QR code image path if needed -->
+              <img
+                src="myqr.jpg"
+                alt="KHQR Code"
+                class="w-full h-full object-contain rounded-lg"
+                onerror="
+                  this.style.display = 'none';
+                  this.nextElementSibling.style.display = 'flex';
+                "
+              />
+              <!-- Fallback placeholder -->
+              <div
+                style="display: none"
+                class="w-full h-full rounded-lg bg-slate-100 flex flex-col items-center justify-center gap-2"
+              >
+                <svg
+                  class="w-12 h-12 text-slate-400"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                >
+                  <rect width="7" height="7" x="3" y="3" rx="1" />
+                  <rect width="7" height="7" x="14" y="3" rx="1" />
+                  <rect width="7" height="7" x="3" y="14" rx="1" />
+                  <path d="M14 14h3v3m0 4h4m-4-4h4m-4 0v4" />
+                </svg>
+                <p class="text-xs text-slate-500 font-medium text-center px-2">
+                  Add your QR code<br />as myqr.jpg
+                </p>
+              </div>
+            </div>
+            <!-- KHQR badge -->
+            <div
+              class="absolute -bottom-3 left-1/2 -translate-x-1/2 bg-red-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-lg"
+            >
+              KHQR
+            </div>
+          </div>
+
+          <p class="text-lg font-bold text-white mt-4">DARON KEA</p>
+          <p class="text-slate-400 text-sm mb-4">
+            Scan with any Cambodian banking app
+          </p>
+
+          <div class="w-full space-y-2">
+            <div
+              class="flex items-center justify-between bg-white/5 rounded-xl px-4 py-3"
+            >
+              <div class="flex items-center gap-2">
+                <span class="text-cyan-400 text-sm">💳</span>
+                <span class="text-slate-400 text-xs">ABA Account</span>
+              </div>
+              <span class="text-white font-semibold text-sm font-mono"
+                >008 383 894</span
+              >
+            </div>
+            <div
+              class="flex items-center justify-between bg-white/5 rounded-xl px-4 py-3"
+            >
+              <div class="flex items-center gap-2">
+                <span class="text-green-400 text-sm">💰</span>
+                <span class="text-slate-400 text-xs">Savings Account</span>
+              </div>
+              <span class="text-white font-semibold text-sm font-mono"
+                >008 383 890</span
+              >
+            </div>
+          </div>
+        </div>
+
+        <!-- Payment Steps -->
+        <div class="glass-card rounded-3xl p-8">
+          <h3 class="text-xl font-bold mb-6 flex items-center gap-2">
+            <span
+              class="w-8 h-8 bg-cyan-500/20 rounded-lg flex items-center justify-center text-cyan-400"
+            >
+              <svg
+                class="w-4 h-4"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path
+                  d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 0 2-2h2a2 2 0 0 0 2 2"
+                />
+              </svg>
+            </span>
+            Payment Steps
+          </h3>
+          <div class="space-y-5">
+            <div class="flex gap-4">
+              <div
+                class="flex-shrink-0 w-8 h-8 rounded-full bg-cyan-500 flex items-center justify-center text-sm font-bold text-white"
+              >
+                1
+              </div>
+              <div>
+                <p class="font-semibold text-white">Open Your Banking App</p>
+                <p class="text-slate-400 text-sm mt-0.5">
+                  ABA Mobile, ACLEDA, Wing, or any KHQR-supported app
+                </p>
+              </div>
+            </div>
+            <div class="w-px h-4 bg-white/10 ml-4"></div>
+            <div class="flex gap-4">
+              <div
+                class="flex-shrink-0 w-8 h-8 rounded-full bg-cyan-500 flex items-center justify-center text-sm font-bold text-white"
+              >
+                2
+              </div>
+              <div>
+                <p class="font-semibold text-white">Scan the QR Code</p>
+                <p class="text-slate-400 text-sm mt-0.5">
+                  Tap "Scan QR" and point at the KHQR code above
+                </p>
+              </div>
+            </div>
+            <div class="w-px h-4 bg-white/10 ml-4"></div>
+            <div class="flex gap-4">
+              <div
+                class="flex-shrink-0 w-8 h-8 rounded-full bg-cyan-500 flex items-center justify-center text-sm font-bold text-white"
+              >
+                3
+              </div>
+              <div>
+                <p class="font-semibold text-white">Enter the Amount</p>
+                <div
+                  class="mt-1.5 inline-flex items-center gap-2 bg-cyan-500/20 border border-cyan-500/40 px-3 py-1.5 rounded-lg"
+                >
+                  <span class="text-cyan-400 font-black text-lg">$2.60</span>
+                  <span class="text-slate-400 text-xs">/ month</span>
+                </div>
+              </div>
+            </div>
+            <div class="w-px h-4 bg-white/10 ml-4"></div>
+            <div class="flex gap-4">
+              <div
+                class="flex-shrink-0 w-8 h-8 rounded-full bg-green-500 flex items-center justify-center text-sm font-bold text-white"
+              >
+                ✓
+              </div>
+              <div>
+                <p class="font-semibold text-white">Confirm & Done!</p>
+                <p class="text-slate-400 text-sm mt-0.5">
+                  Add your name in the memo/note field so DARON knows who paid
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Due date reminder -->
+          <div
+            class="mt-6 flex items-center gap-3 bg-amber-500/10 border border-amber-500/30 rounded-2xl px-4 py-3"
+          >
+            <svg
+              class="w-5 h-5 text-amber-400 flex-shrink-0"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path d="M12 9v4l2 2m7-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0z" />
+            </svg>
+            <div>
+              <p class="text-amber-300 font-semibold text-sm">
+                Pay by the 5th of each month
+              </p>
+              <p class="text-slate-400 text-xs mt-0.5">
+                Late payment may result in disconnection
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────────────── FOOTER ───────────────── -->
+    <footer
+      class="relative z-10 border-t border-white/10 py-8 text-center text-slate-500 text-sm"
+    >
+      <div class="flex items-center justify-center gap-2 mb-2">
+        <div class="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse"></div>
+        <span>WiFi connection is active</span>
+      </div>
+      <p>
+        Managed by <span class="text-white font-semibold">DARON KEA</span> · ABA
+        Bank · $2.60/month per user
+      </p>
+    </footer>
+
+    <!-- ───────────────── EDIT USER MODAL ───────────────── -->
+    <div class="modal-overlay" id="editModal">
+      <div
+        class="glass rounded-3xl p-8 w-full max-w-sm mx-4 border border-white/10"
+      >
+        <h3 class="text-xl font-bold mb-6">Edit Member</h3>
+
+        <!-- Photo upload -->
+        <div class="mb-4">
+          <p
+            class="text-xs text-slate-400 mb-2 font-medium uppercase tracking-wide"
+          >
+            Profile Photo
+          </p>
+          <div class="flex items-center gap-4">
+            <!-- Preview -->
+            <div
+              id="editImgPreview"
+              class="w-20 h-20 rounded-xl overflow-hidden border-2 border-white/10 bg-slate-800 flex items-center justify-center text-3xl flex-shrink-0"
+            >
+              <span id="editImgPlaceholder">👤</span>
+              <img
+                id="editImgTag"
+                src=""
+                alt=""
+                class="w-full h-full object-cover object-top hidden"
+              />
+            </div>
+            <div class="flex-1 space-y-2">
+              <label
+                class="flex items-center gap-2 cursor-pointer w-full bg-white/10 hover:bg-white/15 border border-white/20 rounded-xl px-4 py-2.5 text-sm font-medium transition-colors"
+              >
+                <svg
+                  class="w-4 h-4 text-cyan-400"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
+                Upload Photo
+                <input
+                  id="editImgInput"
+                  type="file"
+                  accept="image/*"
+                  class="hidden"
+                  onchange="previewImage(this)"
+                />
+              </label>
+              <button
+                onclick="clearImage()"
+                class="w-full text-xs text-red-400 hover:text-red-300 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl px-4 py-2 transition-colors"
+              >
+                Remove Photo
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <input
+          id="editName"
+          type="text"
+          placeholder="Member name..."
+          class="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500 mb-4"
+        />
+        <input
+          id="editEmoji"
+          type="text"
+          placeholder="Emoji (optional, e.g. 👦)"
+          class="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500 mb-6"
+          maxlength="2"
+        />
+        <div class="flex gap-3">
+          <button
+            onclick="closeEditModal()"
+            class="flex-1 bg-white/10 hover:bg-white/15 rounded-xl py-3 font-semibold transition-colors"
+          >
+            Cancel
+          </button>
+          <button
+            onclick="saveEdit()"
+            class="flex-1 shimmer-btn rounded-xl py-3 font-semibold"
+          >
+            Save
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ───────────────── TOAST ───────────────── -->
+    <div
+      id="toast"
+      class="fixed bottom-8 left-1/2 -translate-x-1/2 z-50 px-6 py-3 rounded-2xl glass border border-white/20 text-sm font-medium text-white transition-all duration-500 opacity-0 translate-y-4 pointer-events-none"
+    >
+      ✓ Saved!
+    </div>
+
+    <script>
+      // ─── Data ───
+      const PRICE = 2.6;
+      const TOTAL_USERS = 6;
+
+      function getMonthKey() {
+        const d = new Date();
+        return `wifipay_${d.getFullYear()}_${d.getMonth()}`;
+      }
+
+      const DATA_VERSION = 6;
+
+      function loadData() {
+        const key = getMonthKey();
+        const stored = localStorage.getItem(key);
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (parsed.version === DATA_VERSION) return parsed;
+        }
+        // Default users
+        return {
+          version: DATA_VERSION,
+          users: [
+            {
+              id: 1,
+              name: "Chhun Meyling",
+              emoji: "👤",
+              pic: "ChhunMeyling.jpg",
+              paid: false,
+            },
+            {
+              id: 2,
+              name: "Ratana",
+              emoji: "👤",
+              pic: "ratana.jpg",
+              paid: false,
+            },
+            {
+              id: 3,
+              name: "Senglong",
+              emoji: "👤",
+              pic: "senglong.jpg",
+              paid: false,
+            },
+            {
+              id: 4,
+              name: "Khema",
+              emoji: "👤",
+              pic: "khema.jpg",
+              paid: false,
+            },
+            {
+              id: 5,
+              name: "Pheak1",
+              emoji: "👤",
+              pic: "pheak1.jpg",
+              paid: false,
+            },
+            {
+              id: 6,
+              name: "Pheak2",
+              emoji: "👤",
+              pic: "pheak2.jpg",
+              paid: false,
+            },
+          ],
+        };
+      }
+
+      function saveData(data) {
+        data.version = DATA_VERSION;
+        localStorage.setItem(getMonthKey(), JSON.stringify(data));
+      }
+
+      let appData = loadData();
+      let editingId = null;
+
+      // ─── Month Display ───
+      function setMonthDisplay() {
+        const months = [
+          "January",
+          "February",
+          "March",
+          "April",
+          "May",
+          "June",
+          "July",
+          "August",
+          "September",
+          "October",
+          "November",
+          "December",
+        ];
+        const d = new Date();
+        document.getElementById("currentMonth").textContent =
+          `${months[d.getMonth()]} ${d.getFullYear()}`;
+      }
+
+      // ─── Render ───
+      function render() {
+        const grid = document.getElementById("userGrid");
+        grid.innerHTML = "";
+
+        appData.users.forEach((user) => {
+          const card = document.createElement("div");
+          card.className =
+            "user-card glass-card rounded-2xl p-2 relative overflow-hidden";
+          if (user.paid) card.classList.add("glow-green");
+
+          card.innerHTML = `
+          <!-- Large profile image with name overlay -->
+          <div class="relative w-full h-64 rounded-xl overflow-hidden ${user.paid ? "ring-2 ring-green-500/60" : "ring-1 ring-white/10"}">
+            ${
+              user.pic
+                ? `<img src="${user.pic}" alt="${user.name}" class="w-full h-full object-cover object-top" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" />
+                   <div style="display:none" class="w-full h-full flex flex-col items-center justify-center bg-slate-800 gap-2">
+                     <span class="text-6xl">${user.emoji}</span>
+                     <span class="text-slate-400 text-sm">No photo</span>
+                   </div>`
+                : `<div class="w-full h-full flex flex-col items-center justify-center ${user.paid ? "bg-green-500/10" : "bg-slate-700/60"} gap-2">
+                     <span class="text-7xl">${user.emoji}</span>
+                   </div>`
+            }
+            <!-- Strong gradient overlay for text readability -->
+            <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent"></div>
+
+            <!-- Toggle switch floating top-right -->
+            <div class="absolute top-3 right-3">
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" class="sr-only peer" ${user.paid ? "checked" : ""} onchange="togglePaid(${user.id}, this.checked)"/>
+                <div class="w-11 h-6 bg-slate-700/80 backdrop-blur peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-500"></div>
+              </label>
+            </div>
+
+            <!-- Name + status overlaid at bottom of image -->
+            <div class="absolute bottom-0 left-0 right-0 px-4 pb-4 pt-8">
+              <div class="flex items-end justify-between">
+                <div class="min-w-0">
+                  <h3 class="font-bold text-lg text-white truncate leading-tight drop-shadow-lg">${user.name}</h3>
+                  <div class="flex items-center gap-2 mt-1">
+                    <span class="text-slate-300 text-xs">WiFi User #${user.id}</span>
+                    <span class="${user.paid ? "paid-badge text-green-300" : "unpaid-badge text-red-300"} text-xs font-semibold px-2.5 py-1 rounded-full">
+                      ${user.paid ? "✓ Paid" : "✗ Unpaid"}
+                    </span>
+                  </div>
+                </div>
+                <button onclick="openEdit(${user.id})" class="text-white/60 hover:text-cyan-400 transition-colors p-1.5 rounded-lg hover:bg-white/10 flex-shrink-0 ml-2">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+          grid.appendChild(card);
+        });
+
+        updateStats();
+      }
+
+      function updateStats() {
+        const paid = appData.users.filter((u) => u.paid).length;
+        const unpaid = TOTAL_USERS - paid;
+        const collected = paid * PRICE;
+        const total = TOTAL_USERS * PRICE;
+        const pct = Math.round((paid / TOTAL_USERS) * 100);
+
+        document.getElementById("paidCount").textContent = paid;
+        document.getElementById("unpaidCount").textContent = unpaid;
+        document.getElementById("collectedAmount").textContent =
+          `$${collected.toFixed(2)}`;
+        document.getElementById("progressBar").style.width = pct + "%";
+        document.getElementById("progressPercent").textContent = pct + "%";
+      }
+
+      // ─── Actions ───
+      function togglePaid(id, checked) {
+        const user = appData.users.find((u) => u.id === id);
+        if (user) {
+          user.paid = checked;
+          saveData(appData);
+          render();
+          showToast(
+            checked
+              ? `${user.name} marked as paid!`
+              : `${user.name} marked as unpaid`,
+          );
+        }
+      }
+
+      function openPayAll() {
+        appData.users.forEach((u) => (u.paid = true));
+        saveData(appData);
+        render();
+        showToast("All members marked as paid! 🎉");
+      }
+
+      function resetAll() {
+        if (!confirm("Reset all payment statuses for this month?")) return;
+        appData.users.forEach((u) => (u.paid = false));
+        saveData(appData);
+        render();
+        showToast("All payments reset");
+      }
+
+      function openEdit(id) {
+        editingId = id;
+        const user = appData.users.find((u) => u.id === id);
+        document.getElementById("editName").value =
+          user.name === `User ${id}` ? "" : user.name;
+        document.getElementById("editEmoji").value =
+          user.emoji === "👤" ? "" : user.emoji;
+        // Reset file input
+        document.getElementById("editImgInput").value = "";
+        // Show current image in preview
+        const imgTag = document.getElementById("editImgTag");
+        const placeholder = document.getElementById("editImgPlaceholder");
+        if (user.pic) {
+          imgTag.src = user.pic;
+          imgTag.classList.remove("hidden");
+          placeholder.style.display = "none";
+        } else {
+          imgTag.src = "";
+          imgTag.classList.add("hidden");
+          placeholder.style.display = "";
+          placeholder.textContent = user.emoji || "👤";
+        }
+        document.getElementById("editModal").classList.add("active");
+        setTimeout(() => document.getElementById("editName").focus(), 100);
+      }
+
+      function previewImage(input) {
+        if (!input.files || !input.files[0]) return;
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          const imgTag = document.getElementById("editImgTag");
+          const placeholder = document.getElementById("editImgPlaceholder");
+          imgTag.src = e.target.result;
+          imgTag.classList.remove("hidden");
+          placeholder.style.display = "none";
+        };
+        reader.readAsDataURL(input.files[0]);
+      }
+
+      function clearImage() {
+        document.getElementById("editImgInput").value = "";
+        const imgTag = document.getElementById("editImgTag");
+        const placeholder = document.getElementById("editImgPlaceholder");
+        imgTag.src = "";
+        imgTag.classList.add("hidden");
+        placeholder.style.display = "";
+        placeholder.textContent = "👤";
+      }
+
+      function closeEditModal() {
+        document.getElementById("editModal").classList.remove("active");
+        editingId = null;
+      }
+
+      function saveEdit() {
+        const user = appData.users.find((u) => u.id === editingId);
+        const nameVal = document.getElementById("editName").value.trim();
+        const emojiVal = document.getElementById("editEmoji").value.trim();
+        const imgTag = document.getElementById("editImgTag");
+        const fileInput = document.getElementById("editImgInput");
+        if (!user) return;
+
+        user.name = nameVal || `User ${user.id}`;
+        user.emoji = emojiVal || "👤";
+
+        // If a new file was chosen, save its base64 data URL
+        if (fileInput.files && fileInput.files[0]) {
+          const reader = new FileReader();
+          reader.onload = function (e) {
+            user.pic = e.target.result;
+            saveData(appData);
+            render();
+            closeEditModal();
+            showToast("Member updated!");
+          };
+          reader.readAsDataURL(fileInput.files[0]);
+        } else if (!imgTag.src || imgTag.classList.contains("hidden")) {
+          // Photo was cleared
+          user.pic = "";
+          saveData(appData);
+          render();
+          closeEditModal();
+          showToast("Member updated!");
+        } else {
+          // Keep existing pic (no change)
+          saveData(appData);
+          render();
+          closeEditModal();
+          showToast("Member updated!");
+        }
+      }
+
+      function showToast(msg) {
+        const t = document.getElementById("toast");
+        t.textContent = msg;
+        t.style.opacity = "1";
+        t.style.transform = "translateX(-50%) translateY(0)";
+        setTimeout(() => {
+          t.style.opacity = "0";
+          t.style.transform = "translateX(-50%) translateY(16px)";
+        }, 2500);
+      }
+
+      // Close modal on backdrop click
+      document
+        .getElementById("editModal")
+        .addEventListener("click", function (e) {
+          if (e.target === this) closeEditModal();
+        });
+
+      // Enter key on edit inputs
+      document
+        .getElementById("editName")
+        .addEventListener("keydown", (e) => e.key === "Enter" && saveEdit());
+      document
+        .getElementById("editEmoji")
+        .addEventListener("keydown", (e) => e.key === "Enter" && saveEdit());
+
+      // ─── Init ───
+      setMonthDisplay();
+      render();
+    </script>
+  </body>
+</html>
